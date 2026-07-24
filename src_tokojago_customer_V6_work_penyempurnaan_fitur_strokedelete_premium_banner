@@ -1,0 +1,2063 @@
+// ============================================================
+//                  TOKO JAGO APP - FINAL UI
+// ============================================================
+// Perbaikan:
+// - Gambar produk: aspect-square (tidak gepeng)
+// - Ikon nav: size=24, teks=10px (lebih proporsional)
+// ============================================================
+
+import React, { useState, useEffect } from 'react';
+import {
+  ChevronLeft,
+  MapPin,
+  Search,
+  Heart,
+  Star,
+  Home,
+  ShoppingCart,
+  User,
+  X,
+  Phone,
+  Plus,
+  Minus,
+  Settings,
+  Edit2,
+  Trash2,
+  Ticket,
+  Store,
+  Share2,
+  KeyRound,
+  Bell,
+  Clock,
+  Megaphone,
+  Lock,
+  Unlock,
+  Download,
+  ReceiptText,
+  Users,
+  QrCode,
+  FileSpreadsheet,
+  Sparkles,
+  LayoutGrid,
+  List,
+  AlertTriangle,
+  Power,
+  CheckCircle2,
+  UploadCloud,
+  ChevronRight,
+  ChevronLeft as ChevronLeftIcon,
+  Info,
+  ShieldCheck,
+  Map as MapIcon,
+  ChevronDown,
+  PlayCircle,
+  ExternalLink,
+} from 'lucide-react';
+import { initializeApp } from 'firebase/app';
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  doc,
+  onSnapshot,
+  query,
+  orderBy,
+  where,
+  updateDoc,
+  increment,
+  deleteDoc,
+  getDocs,
+  getDoc,
+  runTransaction,
+} from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyDG4RIxNjBfP-8booq7rEUdddDIkppj3F4',
+  authDomain: 'olstore-ee516.firebaseapp.com',
+  projectId: 'olstore-ee516',
+  storageBucket: 'olstore-ee516.firebasestorage.app',
+  messagingSenderId: '84930983129',
+  appId: '1:84930983129:web:95dc49aeaed67b8defbac8',
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+// ========== HEX COLORS FOR SWATCH ==========
+const THEME_HEX = {
+  orange: '#f97316',
+  blue: '#2563eb',
+  green: '#16a34a',
+  red: '#dc2626',
+};
+
+// ========== THEMES (dengan hoverBg) ==========
+const themes = {
+  orange: {
+    bg: 'bg-orange-500',
+    bgHover: 'hover:bg-orange-600',
+    hoverBg: 'hover:bg-orange-500',
+    text: 'text-orange-500',
+    textHover: 'text-orange-600',
+    border: 'border-orange-500',
+    borderLight: 'border-orange-100',
+    bgLight: 'bg-orange-50',
+    focusRing: 'focus:ring-orange-200',
+  },
+  blue: {
+    bg: 'bg-blue-600',
+    bgHover: 'hover:bg-blue-700',
+    hoverBg: 'hover:bg-blue-600',
+    text: 'text-blue-600',
+    textHover: 'text-blue-700',
+    border: 'border-blue-600',
+    borderLight: 'border-blue-100',
+    bgLight: 'bg-blue-50',
+    focusRing: 'focus:ring-blue-200',
+  },
+  green: {
+    bg: 'bg-green-600',
+    bgHover: 'hover:bg-green-700',
+    hoverBg: 'hover:bg-green-600',
+    text: 'text-green-600',
+    textHover: 'text-green-700',
+    border: 'border-green-600',
+    borderLight: 'border-green-100',
+    bgLight: 'bg-green-50',
+    focusRing: 'focus:ring-green-200',
+  },
+  red: {
+    bg: 'bg-red-600',
+    bgHover: 'hover:bg-red-700',
+    hoverBg: 'hover:bg-red-600',
+    text: 'text-red-600',
+    textHover: 'text-red-700',
+    border: 'border-red-600',
+    borderLight: 'border-red-100',
+    bgLight: 'bg-red-50',
+    focusRing: 'focus:ring-red-200',
+  },
+};
+
+const CATEGORIES = [
+  'Makanan', 'Minuman', 'Snack', 'Makanan Basah', 'Olahan Pangan',
+  'Kriya', 'Agribisnis', 'Fashion', 'Elektronik', 'Kesehatan',
+  'Kecantikan', 'Herbal', 'Jasa',
+];
+
+const BIZ_TYPES = ['Belum Ada', 'Perorangan / UMKM', 'CV', 'PT Perorangan', 'PT'];
+const LEGAL_TYPES = ['PIRT', 'Halal', 'BPOM', 'SNI', 'PKRT', 'PSAT', 'Lainnya'];
+
+// ========== FUNGSI BANTU ==========
+const formatWA = (num) => {
+  if (!num) return '';
+  let cleaned = num.replace(/\D/g, '');
+  if (cleaned.startsWith('0')) return '62' + cleaned.substring(1);
+  if (!cleaned.startsWith('62') && cleaned.length >= 9) return '62' + cleaned;
+  return cleaned;
+};
+
+const toTitleCase = (str) => {
+  if (!str) return '';
+  return str.replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
+};
+
+const stripEmojis = (str) => {
+  if (!str) return '';
+  return str.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '');
+};
+
+const getStarRating = (traffic) => {
+  const t = traffic || 0;
+  if (t > 5000) return { stars: 5, title: 'Mitra Jawara', color: 'text-amber-400' };
+  if (t > 2000) return { stars: 4, title: 'Mitra Unggulan', color: 'text-yellow-400' };
+  if (t > 500) return { stars: 3, title: 'Mitra Populer', color: 'text-yellow-400' };
+  if (t > 100) return { stars: 2, title: 'Mitra Berkembang', color: 'text-gray-400' };
+  return { stars: 1, title: 'Mitra Aktif', color: 'text-gray-400' };
+};
+
+const countWords = (str) => {
+  if (!str) return 0;
+  const cleaned = stripEmojis(str);
+  return cleaned.trim().split(/\s+/).length;
+};
+
+const compressImageToWebp = (file) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file'));
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Gagal memuat gambar'));
+      img.src = event.target.result;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 800;
+        const MAX_HEIGHT = 800;
+        let width = img.width;
+        let height = img.height;
+        if (width > height) {
+          if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+        } else {
+          if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) { reject(new Error('Gagal mengompres gambar')); return; }
+            resolve(new File([blob], file.name.replace(/\.[^/.]+$/, '') + '.webp', { type: 'image/webp' }));
+          },
+          'image/webp',
+          0.7
+        );
+      };
+    };
+  });
+};
+
+// ========== KOMPONEN PREMIUM PANEL ==========
+const PremiumPanel = ({ activeFeatures = [], features = [], waOfficial, shopName }) => {
+  const handleRequest = (featureName) => {
+    const text = `Halo Admin Jago, saya dari toko *${shopName || 'Mitra'}* tertarik untuk request aktivasi Fitur Premium: *${featureName}*. Mohon informasi prosedurnya.`;
+    window.open(`https://wa.me/${waOfficial}?text=${encodeURIComponent(text)}`, '_blank');
+  };
+  return (
+    <div className="space-y-4">
+      <h3 className="font-black text-sm text-gray-800 border-b pb-2 flex items-center gap-2">
+        <Lock size={16} className="text-amber-500" /> Fitur Premium
+      </h3>
+      {features.length === 0 ? (
+        <p className="text-center text-xs text-gray-400 py-4 italic">Belum ada fitur premium tersedia.</p>
+      ) : (
+        <div className="space-y-2">
+          {features.map((f) => {
+            const isActive = activeFeatures.includes(f.id);
+            return (
+              <div key={f.id} className={`flex items-center justify-between p-3 rounded-xl border ${
+                isActive ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50'
+              }`}>
+                <div className="flex-1 pr-3">
+                  <p className="font-bold text-xs text-gray-800">{f.name}</p>
+                  <p className="text-[10px] text-gray-500 mt-0.5 leading-tight">{f.description || ''}</p>
+                </div>
+                {isActive ? (
+                  <span className="text-[9px] font-black px-3 py-1.5 rounded-full bg-green-500 text-white shrink-0 shadow-sm">Aktif</span>
+                ) : (
+                  <button onClick={() => handleRequest(f.name)} className="text-[9px] font-black px-3 py-1.5 rounded-full bg-gray-900 text-white hover:bg-black transition-colors shrink-0 shadow-md flex items-center gap-1">Request</button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ========== KOMPONEN BANNER CAROUSEL (RAMPING) ==========
+const BannerCarousel = ({ banners, currentSlide, setCurrentSlide, isPaused, setIsPaused }) => {
+  useEffect(() => {
+    if (banners.length < 2 || isPaused) return;
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % banners.length);
+    }, 4500);
+    return () => clearInterval(interval);
+  }, [banners, isPaused, setCurrentSlide]);
+
+  const goToSlide = (index) => setCurrentSlide(index);
+
+  return (
+    <div
+      className="relative w-full rounded-2xl overflow-hidden bg-gray-200 shadow-sm"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <div className="relative w-full" style={{ aspectRatio: '16/7' }}>
+        {banners.map((banner, index) => (
+          <a
+            key={banner.id}
+            href={banner.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`absolute inset-0 transition-opacity duration-700 ${
+              index === currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0'
+            }`}
+          >
+            <img
+              src={banner.imageUrl || 'https://via.placeholder.com/800x350'}
+              alt={banner.title || 'Banner Promo'}
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
+          </a>
+        ))}
+      </div>
+
+      {banners.length > 1 && (
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
+          {banners.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => goToSlide(idx)}
+              className={`w-2 h-2 rounded-full transition-all ${
+                idx === currentSlide ? 'bg-white scale-125' : 'bg-white/50 hover:bg-white/80'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+
+      {banners.length > 1 && (
+        <>
+          <button
+            onClick={() => setCurrentSlide((prev) => (prev === 0 ? banners.length - 1 : prev - 1))}
+            className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 text-white p-1.5 rounded-full z-20 backdrop-blur-sm transition text-lg leading-none"
+          >
+            ‹
+          </button>
+          <button
+            onClick={() => setCurrentSlide((prev) => (prev + 1) % banners.length)}
+            className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 text-white p-1.5 rounded-full z-20 backdrop-blur-sm transition text-lg leading-none"
+          >
+            ›
+          </button>
+        </>
+      )}
+    </div>
+  );
+};
+
+// ========== MAIN COMPONENT ==========
+export default function TokoJagoApp() {
+  // ========== STATE ==========
+  const [storeId, setStoreId] = useState(localStorage.getItem('appforce_store_id') || null);
+  const [storeData, setStoreData] = useState(null);
+  const [premiumFeatures, setPremiumFeatures] = useState([]);
+  const [isAdmin, setIsAdmin] = useState(() => {
+    return !!localStorage.getItem('appforce_store_id') && !!localStorage.getItem('appforce_kode_akses');
+  });
+
+  // ========== LOGIN STATE ==========
+  const [loginWA, setLoginWA] = useState('');
+  const [loginKodeAkses, setLoginKodeAkses] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  
+  const [showStoreProfile, setShowStoreProfile] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
+  
+  const [globalSettings, setGlobalSettings] = useState({
+    waOfficial: '6281234567890',
+    pos: 300000,
+    qris: 150000,
+    crm: 250000,
+  });
+
+  const [currentView, setCurrentView] = useState('store');
+  const [activeTab, setActiveTab] = useState('home');
+  const [adminTab, setAdminTab] = useState('products');
+  const [toast, setToast] = useState({ show: false, message: '' });
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Semua');
+  const [showCatList, setShowCatList] = useState(false);
+
+  const [cart, setCart] = useState([]);
+  const [checkoutForm, setCheckoutForm] = useState({ address: '', notes: '', nama: '', whatsapp: '' });
+  const [showProductModal, setShowProductModal] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [currentImgIndex, setCurrentImgIndex] = useState(0);
+  const [orderForm, setOrderForm] = useState({ quantity: 1, notes: '' });
+  const [showDirectOrderForm, setShowDirectOrderForm] = useState(false);
+  const [directOrderData, setDirectOrderData] = useState({ nama: '', whatsapp: '', alamat: '', catatan: '' });
+
+  const [storeProducts, setStoreProducts] = useState([]);
+  const [newProduct, setNewProduct] = useState({
+    name: '', sku: '', price: '', discount: '', stock: '', category: 'Makanan',
+    image: '', image2: '', image3: '', description: '', customLabel: '',
+    weight: '', size: '', legalities: [], shopeeLink: '', tiktokLink: '',
+  });
+  const [newLegality, setNewLegality] = useState({ type: 'PIRT', number: '' });
+
+  const [vouchers, setVouchers] = useState([]);
+  const [newVoucher, setNewVoucher] = useState({
+    code: '', discount: '', quota: '', expiry: '', expiryTime: '',
+    actionType: 'wa', targetProductId: '',
+  });
+  const [isAddingVoucher, setIsAddingVoucher] = useState(false);
+  const [editingVoucherId, setEditingVoucherId] = useState(null);
+
+  const [isAddingProduct, setIsAddingProduct] = useState(false);
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const [broadcasts, setBroadcasts] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [lastReadNotifTime, setLastReadNotifTime] = useState(Number(localStorage.getItem('appforce_notif_time')) || 0);
+
+  // ─── State Banner ──────────────────────────────────────────────────────────
+  const [banners, setBanners] = useState([]);
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const [settingForm, setSettingForm] = useState({
+    shopName: '', whatsapp: '', isStoreOpen: true, nib: '', logoUrl: '',
+    themeColor: 'orange', location: '', mapsUrl: '', bizType: 'Perorangan / UMKM',
+    haki: '', ig: '', fb: '', tiktok: '', youtube: '',
+    mitraName: '', managerName: '', qrCodeUrl: '',
+  });
+
+  const theme = themes[storeData?.themeColor || 'orange'] || themes.orange;
+  const activeCategories = [...new Set(storeProducts.map((item) => item.category))];
+  const starData = getStarRating(storeData?.traffic);
+
+  // ========== PAGINATION STATE ==========
+  const [visibleProducts, setVisibleProducts] = useState(8);
+  const [productsPerPage] = useState(8);
+  const [visibleBroadcasts, setVisibleBroadcasts] = useState(5);
+  const [broadcastsPerPage] = useState(5);
+
+  // ========== FUNGSI BANTU ==========
+  const getCurrentStoreId = () => storeId || localStorage.getItem('appforce_store_id') || null;
+  const triggerToast = (message) => {
+    setToast({ show: true, message });
+    setTimeout(() => setToast({ show: false, message: '' }), 2500);
+  };
+
+  // ========== DOMAIN MAPPING ==========
+  useEffect(() => {
+    let isMounted = true;
+
+    const detectAndMapDomain = async () => {
+      const hostname = window.location.hostname;
+      if (hostname === 'localhost') return;
+
+      try {
+        const q = query(collection(db, 'domain_mapping'), where('domain', '==', hostname));
+        const snapshot = await getDocs(q);
+
+        if (!snapshot.empty) {
+          const mapping = snapshot.docs[0].data();
+          const verifiedStoreId = mapping.storeId;
+
+          if (isMounted) {
+            setStoreId(verifiedStoreId);
+            localStorage.setItem('appforce_store_id', verifiedStoreId);
+          }
+        } else {
+          console.error(`❌ Domain ${hostname} belum terdaftar di mapping!`);
+          triggerToast('⚠️ Domain tidak terdaftar. Hubungi Admin Jago.');
+        }
+      } catch (err) {
+        console.error('Domain mapping error:', err);
+        triggerToast('❌ Gagal memuat data toko.');
+      }
+    };
+
+    detectAndMapDomain();
+    return () => { isMounted = false; };
+  }, []);
+
+  // ========== LISTENER UTAMA ==========
+  useEffect(() => {
+    let unsubGlobal, unsubStore, unsubProd, unsubVouch, unsubBroad, unsubNotif, unsubBanners, unsubPremium;
+
+    const currentStoreId = getCurrentStoreId();
+    
+    unsubGlobal = onSnapshot(doc(db, 'settings', 'global'), (docSnap) => {
+      if (docSnap.exists()) setGlobalSettings(docSnap.data());
+    });
+
+    if (currentStoreId) {
+      unsubStore = onSnapshot(doc(db, 'stores', currentStoreId), (docSnap) => {
+        if (docSnap.exists()) {
+          const data = { id: docSnap.id, ...docSnap.data() };
+          setStoreData(data);
+          setSettingForm({
+            shopName: data.shopName || '',
+            whatsapp: data.whatsapp || '',
+            isStoreOpen: data.isStoreOpen !== false,
+            nib: data.nib || '',
+            logoUrl: data.logoUrl || '',
+            themeColor: data.themeColor || 'orange',
+            location: data.location || '',
+            mapsUrl: data.mapsUrl || '',
+            bizType: data.bizType || 'Perorangan / UMKM',
+            haki: data.haki || '',
+            ig: data.ig || '',
+            fb: data.fb || '',
+            tiktok: data.tiktok || '',
+            youtube: data.youtube || '',
+            mitraName: data.mitraName || '',
+            managerName: data.managerName || '',
+            qrCodeUrl: data.qrCodeUrl || '',
+          });
+        }
+      });
+
+      unsubProd = onSnapshot(
+        query(collection(db, 'products'), where('storeId', '==', currentStoreId)),
+        (snap) => {
+          const pData = [];
+          snap.forEach((d) => pData.push({ id: d.id, ...d.data() }));
+          setStoreProducts(pData);
+        },
+        (err) => {
+          console.error('Listener produk error:', err);
+          triggerToast('❌ Gagal memuat produk: ' + err.message);
+        }
+      );
+
+      unsubVouch = onSnapshot(
+        query(collection(db, 'vouchers'), where('storeId', '==', currentStoreId)),
+        (snap) => {
+          const vData = [];
+          snap.forEach((d) => vData.push({ id: d.id, ...d.data() }));
+          setVouchers(vData);
+        },
+        (err) => {
+          console.error('Listener voucher error:', err);
+          triggerToast('❌ Gagal memuat voucher: ' + err.message);
+        }
+      );
+
+      const fiveDaysAgo = Date.now() - 5 * 24 * 60 * 60 * 1000;
+      unsubNotif = onSnapshot(
+        query(
+          collection(db, 'notifications'),
+          where('storeId', '==', currentStoreId),
+          orderBy('timestamp', 'desc')
+        ),
+        (snap) => {
+          const nData = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .filter((n) => (n.timestamp || 0) > fiveDaysAgo);
+          setNotifications(nData);
+        },
+        (err) => {
+          console.error('Listener notification error:', err);
+        }
+      );
+    }
+
+    unsubBroad = onSnapshot(
+      query(collection(db, 'broadcasts'), orderBy('timestamp', 'desc')),
+      (snap) => {
+        const fiveDaysAgo = Date.now() - 5 * 24 * 60 * 60 * 1000;
+        const bData = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((b) => (b.timestamp || 0) > fiveDaysAgo);
+        setBroadcasts(bData);
+      },
+      (err) => {
+        console.error('Listener broadcast error:', err);
+      }
+    );
+
+    unsubBanners = onSnapshot(
+      query(collection(db, "banners"), orderBy('createdAt', 'desc')),
+      (snap) => {
+        const now = new Date();
+        const activeBanners = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .filter(b => {
+            const start = b.startDate ? new Date(b.startDate) : null;
+            const end = b.endDate ? new Date(b.endDate) : null;
+            return b.isActive && (!start || start <= now) && (!end || end >= now);
+          })
+          .slice(0, 6);
+        setBanners(activeBanners);
+        setCurrentSlide(0);
+      },
+      (err) => console.error("Listener banner error:", err)
+    );
+
+    unsubPremium = onSnapshot(
+      collection(db, "features_premium"),
+      (snap) => {
+        const fData = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setPremiumFeatures(fData);
+      },
+      (err) => console.error("Listener premium error:", err)
+    );
+
+    return () => {
+      if (unsubGlobal) unsubGlobal();
+      if (unsubStore) unsubStore();
+      if (unsubProd) unsubProd();
+      if (unsubVouch) unsubVouch();
+      if (unsubBroad) unsubBroad();
+      if (unsubNotif) unsubNotif();
+      if (unsubBanners) unsubBanners();
+      if (unsubPremium) unsubPremium();
+    };
+  }, [storeId]);
+
+  // ========== LOGIN / LOGOUT ==========
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    
+    const formattedWA = formatWA(loginWA);
+    
+    try {
+      const q = query(collection(db, "data_user"), where("noWA", "==", formattedWA));
+      const snapshot = await getDocs(q);
+
+      if (snapshot.empty) {
+        triggerToast('❌ Nomor WA tidak terdaftar.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      const userDoc = snapshot.docs[0];
+      const userData = userDoc.data();
+      const userId = userDoc.id;
+
+      const now = Date.now();
+      if (userData.blockedUntil && userData.blockedUntil > now) {
+        const wait = Math.ceil((userData.blockedUntil - now) / 60000);
+        triggerToast(`⛔ Coba lagi dalam ${wait} menit.`);
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (userData.kodeAkses !== loginKodeAkses) {
+        const attempts = (userData.loginAttempts || 0) + 1;
+        const updates = { loginAttempts: attempts };
+        if (attempts >= 5) {
+          updates.blockedUntil = now + 15 * 60 * 1000;
+          updates.loginAttempts = 0;
+          triggerToast('⛔ Terlalu banyak percobaan. Tunggu 15 menit.');
+        } else {
+          triggerToast(`❌ Kode salah. Percobaan ${attempts}/5.`);
+        }
+        await updateDoc(doc(db, 'data_user', userId), updates);
+        setIsSubmitting(false);
+        return;
+      }
+
+      await updateDoc(doc(db, 'data_user', userId), { 
+        loginAttempts: 0, 
+        blockedUntil: null 
+      });
+      
+      const storeIdFromUser = userData.storeId;
+      if (!storeIdFromUser) {
+        triggerToast('❌ Toko tidak ditemukan.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      setIsAdmin(true);
+      localStorage.setItem('appforce_store_id', storeIdFromUser);
+      localStorage.setItem('appforce_kode_akses', loginKodeAkses);
+      setStoreId(storeIdFromUser);
+      setCurrentView('admin');
+      setShowAuthModal(false);
+      triggerToast('✅ Login berhasil!');
+      setLoginWA('');
+      setLoginKodeAkses('');
+
+    } catch (error) {
+      console.error('Login error:', error);
+      triggerToast('❌ Error: ' + error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAdmin(false);
+    localStorage.removeItem('appforce_store_id');
+    localStorage.removeItem('appforce_user_id');
+    localStorage.removeItem('appforce_kode_akses');
+    setStoreId(null);
+    setCurrentView('store');
+    triggerToast('🔓 Logout berhasil');
+  };
+
+  // ========== FUNGSI LAINNYA ==========
+  const incrementTraffic = () => {
+    const currentStoreId = getCurrentStoreId();
+    if (!isAdmin && currentStoreId) {
+      updateDoc(doc(db, 'stores', currentStoreId), { traffic: increment(1) }).catch(console.log);
+    }
+  };
+
+  // ========== FORMAT FUNCTIONS ==========
+  const formatRupiah = (num) => new Intl.NumberFormat('id-ID', {
+    style: 'currency', currency: 'IDR', maximumFractionDigits: 0,
+  }).format(num || 0);
+
+  const formatNumberOnly = (num) => num ? num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+  const calculateFinalPrice = (p, d) => (d ? p - p * (d / 100) : p);
+
+  // ========== PRODUCT FUNCTIONS ==========
+  const handlePriceChange = (e) => {
+    const rawValue = e.target.value.replace(/[^0-9]/g, '');
+    setNewProduct({ ...newProduct, price: rawValue });
+  };
+
+  const handleEditClick = (item) => {
+    const { id, ...rest } = item;
+    setNewProduct({ ...rest, price: String(rest.price), stock: String(rest.stock), discount: String(rest.discount || 0) });
+    setEditingProductId(id);
+    setIsAddingProduct(true);
+  };
+
+  const handleDeleteProduct = async (id) => {
+    if (!window.confirm('Hapus produk ini?')) return;
+    try {
+      const productRef = doc(db, 'products', id);
+      const docSnap = await getDoc(productRef);
+      if (!docSnap.exists()) { triggerToast('⚠️ Produk tidak ditemukan.'); return; }
+      const productData = docSnap.data();
+      const imageUrls = [productData.image, productData.image2, productData.image3]
+        .filter(url => url && url.startsWith('https://firebasestorage.googleapis.com'));
+      const deletePromises = imageUrls.map(async (url) => {
+        try {
+          const decodedUrl = decodeURIComponent(url);
+          const match = decodedUrl.match(/\/o\/(.+?)\?/);
+          if (match && match[1]) {
+            const fileRef = ref(storage, match[1]);
+            await deleteObject(fileRef);
+          }
+        } catch (err) { console.warn('Gagal hapus file:', err); }
+      });
+      await Promise.all(deletePromises);
+      await deleteDoc(productRef);
+      triggerToast('🗑️ Produk dan gambar dihapus.');
+      setSelectedProduct(null);
+    } catch (err) {
+      console.error('Delete product error:', err);
+      triggerToast('❌ Gagal hapus produk: ' + err.message);
+    }
+  };
+
+  const handleSaveProduct = async (e) => {
+    e.preventDefault();
+    const currentStoreId = getCurrentStoreId();
+    if (!currentStoreId) { triggerToast('⚠️ Toko belum terdaftar.'); return; }
+
+    const cleanedDescription = stripEmojis(newProduct.description);
+    const wordCount = countWords(cleanedDescription);
+    if (wordCount < 5 || wordCount > 50) {
+      return triggerToast(`⚠️ Deskripsi harus 5-50 kata (sekarang ${wordCount} kata)!`);
+    }
+
+    const { id, ...cleanProduct } = newProduct;
+    const price = Number(cleanProduct.price);
+    const discount = Number(cleanProduct.discount || 0);
+    const stock = Number(cleanProduct.stock || 0);
+
+    if (isNaN(price) || price <= 0) return triggerToast('⚠️ Harga harus diisi dengan angka valid (>0)!');
+    if (isNaN(stock) || stock < 0) return triggerToast('⚠️ Stok harus angka >= 0!');
+    if (isNaN(discount) || discount < 0 || discount > 100) return triggerToast('⚠️ Diskon harus antara 0-100!');
+
+    const payload = {
+      ...cleanProduct,
+      name: toTitleCase(cleanProduct.name),
+      description: cleanedDescription,
+      sku: cleanProduct.sku ? cleanProduct.sku.toUpperCase() : '',
+      storeId: currentStoreId,
+      price, discount, stock,
+    };
+
+    try {
+      if (editingProductId) {
+        await updateDoc(doc(db, 'products', editingProductId), payload);
+        triggerToast('📝 Produk Diperbarui!');
+      } else {
+        await addDoc(collection(db, 'products'), payload);
+        triggerToast('📦 Produk Ditambahkan!');
+      }
+      setIsAddingProduct(false);
+      setEditingProductId(null);
+      setNewProduct({
+        name: '', sku: '', price: '', discount: '', stock: '', category: 'Makanan',
+        image: '', image2: '', image3: '', description: '', customLabel: '',
+        weight: '', size: '', legalities: [], shopeeLink: '', tiktokLink: '',
+      });
+    } catch (err) {
+      console.error('❌ Gagal simpan produk:', err);
+      triggerToast('❌ Gagal menyimpan produk: ' + err.message);
+    }
+  };
+
+  // ========== LEGALITY FUNCTIONS ==========
+  const handleAddLegality = () => {
+    if (!newLegality.number) return triggerToast('⚠️ Nomor wajib diisi!');
+    setNewProduct({ ...newProduct, legalities: [...(newProduct.legalities || []), newLegality] });
+    setNewLegality({ type: 'PIRT', number: '' });
+  };
+
+  const removeLegality = (idx) => {
+    const filtered = newProduct.legalities.filter((_, i) => i !== idx);
+    setNewProduct({ ...newProduct, legalities: filtered });
+  };
+
+  // ========== VOUCHER FUNCTIONS ==========
+  const handleSaveVoucher = async (e) => {
+    e.preventDefault();
+    const currentStoreId = getCurrentStoreId();
+    if (!currentStoreId) { triggerToast('⚠️ Toko belum terdaftar.'); return; }
+    if (!newVoucher.code.trim()) return triggerToast('⚠️ Kode voucher wajib diisi!');
+    if (!newVoucher.discount || Number(newVoucher.discount) <= 0) return triggerToast('⚠️ Diskon harus lebih dari 0!');
+    if (!newVoucher.quota || Number(newVoucher.quota) <= 0) return triggerToast('⚠️ Kuota harus lebih dari 0!');
+    if (!newVoucher.expiry) return triggerToast('⚠️ Tanggal kadaluarsa wajib diisi!');
+    if (!newVoucher.expiryTime) return triggerToast('⚠️ Jam kadaluarsa wajib diisi!');
+    if (newVoucher.actionType === 'product' && !newVoucher.targetProductId) return triggerToast('⚠️ Pilih produk yang didiskon!');
+
+    const payload = {
+      ...newVoucher,
+      storeId: currentStoreId,
+      discount: Number(newVoucher.discount),
+      quota: Number(newVoucher.quota),
+      expiryDateTime: `${newVoucher.expiry}T${newVoucher.expiryTime}:00`,
+      updatedAt: new Date().toISOString(),
+      isActive: true,
+    };
+
+    try {
+      if (editingVoucherId) {
+        await updateDoc(doc(db, 'vouchers', editingVoucherId), payload);
+        triggerToast('📝 Voucher Diperbarui!');
+      } else {
+        payload.createdAt = new Date().toISOString();
+        await addDoc(collection(db, 'vouchers'), payload);
+        triggerToast('🎟️ Voucher Dibuat!');
+      }
+      setIsAddingVoucher(false);
+      setEditingVoucherId(null);
+      setNewVoucher({ code: '', discount: '', quota: '', expiry: '', expiryTime: '', actionType: 'wa', targetProductId: '' });
+    } catch (err) {
+      console.error('❌ Gagal simpan voucher:', err);
+      triggerToast('❌ Gagal menyimpan voucher: ' + err.message);
+    }
+  };
+
+  const handleDeleteVoucher = async (id) => {
+    try {
+      await deleteDoc(doc(db, 'vouchers', id));
+      triggerToast('🗑️ Voucher dihapus.');
+    } catch (err) {
+      console.error('Delete voucher error:', err);
+      triggerToast('❌ Gagal hapus voucher: ' + err.message);
+    }
+  };
+
+  const handleEditVoucher = (voucher) => {
+    setEditingVoucherId(voucher.id);
+    setNewVoucher({
+      code: voucher.code || '',
+      discount: String(voucher.discount || ''),
+      quota: String(voucher.quota || ''),
+      expiry: voucher.expiry || '',
+      expiryTime: voucher.expiryTime || '',
+      actionType: voucher.actionType || 'wa',
+      targetProductId: voucher.targetProductId || '',
+    });
+    setIsAddingVoucher(true);
+  };
+
+  const handleVoucherClick = async (v) => {
+    const now = new Date();
+    const expiryDate = v.expiryDateTime ? new Date(v.expiryDateTime) : new Date(v.expiry);
+    const isExpired = now > expiryDate;
+    if (v.quota <= 0 || isExpired) { triggerToast('⚠️ Voucher sudah tidak berlaku.'); return; }
+
+    let targetProduct = null;
+    if (v.actionType === 'product' && v.targetProductId) {
+      targetProduct = storeProducts.find((p) => p.id === v.targetProductId);
+      if (!targetProduct) { triggerToast('⚠️ Produk diskon sudah tidak ada.'); return; }
+    }
+
+    try {
+      const voucherRef = doc(db, 'vouchers', v.id);
+      await runTransaction(db, async (transaction) => {
+        const docSnap = await transaction.get(voucherRef);
+        if (!docSnap.exists()) throw new Error('Voucher tidak ditemukan');
+        const data = docSnap.data();
+        if (data.quota <= 0) throw new Error('Kuota habis');
+        transaction.update(voucherRef, { quota: increment(-1) });
+      });
+
+      if (v.actionType === 'product' && targetProduct) {
+        setSelectedProduct(targetProduct);
+        setShowProductModal(true);
+        navigator.clipboard.writeText(v.code);
+        triggerToast(`🎟️ Kode ${v.code} tersalin! Diskon ${v.discount}% otomatis berlaku.`);
+      } else {
+        const text = `Halo Admin ${storeData?.shopName}, saya ingin klaim Voucher Promo *${v.code}* (Diskon ${v.discount}%). Apakah kuotanya masih ada?`;
+        window.open(`https://wa.me/${storeData?.whatsapp}?text=${encodeURIComponent(text)}`, '_blank');
+        triggerToast(`🎟️ Voucher ${v.code} berhasil diklaim!`);
+      }
+    } catch (err) {
+      console.error('Gagal klaim voucher:', err);
+      triggerToast('❌ Voucher sudah habis atau tidak valid.');
+    }
+  };
+
+  // ========== CART FUNCTIONS ==========
+  const handleAddToCart = (product, quantity, e = null) => {
+    if (e) e.stopPropagation();
+    if (!settingForm.isStoreOpen) return triggerToast('🔴 Maaf, Toko sedang tutup.');
+    if (product.stock <= 0) return triggerToast('⚠️ Stok produk ini habis!');
+
+    if (!isAdmin) incrementTraffic();
+
+    setCart(prevCart => {
+      const existing = prevCart.find((item) => item.id === product.id);
+      const currentQty = existing ? existing.quantity : 0;
+      if (currentQty + quantity > product.stock) {
+        triggerToast(`⚠️ Stok tidak mencukupi! Tersisa ${product.stock} item.`);
+        return prevCart;
+      }
+      if (existing) {
+        return prevCart.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + quantity } : item);
+      } else {
+        return [...prevCart, { ...product, quantity }];
+      }
+    });
+    triggerToast(`🛒 ${product.name} ditambahkan!`);
+  };
+
+  const updateCartQty = (id, delta) => {
+    setCart(prevCart => {
+      const newCart = prevCart.map((item) => {
+        if (item.id === id) {
+          const newQty = Math.max(1, item.quantity + delta);
+          if (newQty > item.stock) {
+            triggerToast(`⚠️ Stok hanya tersisa ${item.stock} item.`);
+            return item;
+          }
+          return { ...item, quantity: newQty };
+        }
+        return item;
+      });
+      return newCart;
+    });
+  };
+
+  const removeFromCart = (id) => setCart(prevCart => prevCart.filter((item) => item.id !== id));
+
+  // ========== CHECKOUT FUNCTIONS ==========
+  const handleBuyerCartCheckout = (e) => {
+    e.preventDefault();
+    if (cart.length === 0) return triggerToast('⚠️ Keranjang kosong kak!');
+    if (!storeData?.whatsapp) return triggerToast('⚠️ Toko belum mengatur nomor WA!');
+    if (!isAdmin) incrementTraffic();
+
+    let text = `*ORDER BARU - ${storeData?.shopName || 'Toko'}*\n\nHalo Admin, saya mau order:\n\n`;
+    cart.forEach((item, idx) => {
+      text += `${idx + 1}. *${item.name}* (${item.quantity}x)\n   Sub: ${formatRupiah(calculateFinalPrice(item.price, item.discount) * item.quantity)}\n`;
+    });
+    const total = cart.reduce((t, i) => t + calculateFinalPrice(i.price, i.discount) * i.quantity, 0);
+    text += `\n💰 *TOTAL BELANJA: ${formatRupiah(total)}*\n\n*Data Pengiriman:*\n👤 Nama: ${toTitleCase(checkoutForm.nama)}\n📞 WA: ${formatWA(checkoutForm.whatsapp)}\n📍 Alamat: ${checkoutForm.address}\n📝 Catatan: ${checkoutForm.notes || '-'}\n\nTolong diproses ya!`;
+
+    window.open(`https://wa.me/${storeData?.whatsapp}?text=${encodeURIComponent(text)}`, '_blank');
+    setCart([]);
+    setCheckoutForm({ address: '', notes: '', nama: '', whatsapp: '' });
+    setActiveTab('home');
+  };
+
+  const handleDirectOrderSubmit = (e) => {
+    e.preventDefault();
+    if (!settingForm.isStoreOpen) return triggerToast('🔴 Maaf, Toko sedang tutup.');
+    if (!storeData?.whatsapp) return triggerToast('⚠️ Toko belum mengatur nomor WA!');
+    if (!isAdmin) incrementTraffic();
+
+    const totalPay = calculateFinalPrice(selectedProduct.price, selectedProduct.discount) * orderForm.quantity;
+    let text = `*ORDER LANGSUNG - ${storeData?.shopName || 'Toko'}*\n\n🛍️ *${selectedProduct.name}*\n🔢 Jumlah: ${orderForm.quantity}\n💰 Total: *${formatRupiah(totalPay)}*\n\n*Data Pengiriman:*\n👤 Nama: ${toTitleCase(directOrderData.nama)}\n📞 WA: ${formatWA(directOrderData.whatsapp)}\n📍 Alamat: ${directOrderData.alamat}\n📝 Catatan: ${directOrderData.catatan || '-'}\n\nMohon info pembayarannya!`;
+
+    window.open(`https://wa.me/${storeData?.whatsapp}?text=${encodeURIComponent(text)}`, '_blank');
+    setShowDirectOrderForm(false);
+    setShowProductModal(false);
+    setDirectOrderData({ nama: '', whatsapp: '', alamat: '', catatan: '' });
+    setOrderForm({ quantity: 1, notes: '' });
+  };
+
+  // ========== SHARE FUNCTION ==========
+  const handleShareProduct = async () => {
+    const text = `Cek *${selectedProduct.name}* di ${storeData?.shopName || 'Toko Jago'} sekarang!\nHanya ${formatRupiah(calculateFinalPrice(selectedProduct.price, selectedProduct.discount))}.`;
+    if (navigator.share) {
+      try { await navigator.share({ title: selectedProduct.name, text, url: window.location.href }); } 
+      catch (err) { console.log('Share dibatalkan', err); }
+    } else {
+      navigator.clipboard.writeText(text);
+      triggerToast('📋 Info produk berhasil disalin!');
+    }
+  };
+
+  // ========== IMAGE UPLOAD ==========
+  const handleImageUpload = async (e, type, imageField = 'image') => {
+    const originalFile = e.target.files[0];
+    if (!originalFile) return;
+    e.target.value = '';
+
+    setIsUploading(true);
+    triggerToast('⏳ Kompresi & Upload...');
+
+    try {
+      const compressedWebPFile = await compressImageToWebp(originalFile);
+      const path = type === 'logo' ? `logos/${Date.now()}_${compressedWebPFile.name}` : `images/${Date.now()}_${compressedWebPFile.name}`;
+      const storageRef = ref(storage, path);
+      await uploadBytes(storageRef, compressedWebPFile);
+      const downloadURL = await getDownloadURL(storageRef);
+
+      if (type === 'logo') {
+        setSettingForm((prev) => ({ ...prev, logoUrl: downloadURL }));
+        setStoreData((prev) => ({ ...prev, logoUrl: downloadURL }));
+      } else if (type === 'qrcode') {
+        setSettingForm((prev) => ({ ...prev, qrCodeUrl: downloadURL }));
+        setStoreData((prev) => ({ ...prev, qrCodeUrl: downloadURL }));
+      } else if (type === 'product') {
+        setNewProduct((prev) => ({ ...prev, [imageField]: downloadURL }));
+      }
+      triggerToast('✅ Upload sukses!');
+    } catch (error) {
+      console.error('Upload error:', error);
+      triggerToast('❌ Gagal mengunggah: ' + error.message);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // ========== SETTINGS FUNCTIONS ==========
+  const handleSaveSettings = async () => {
+    const currentStoreId = getCurrentStoreId();
+    if (!currentStoreId) { triggerToast('⚠️ Toko belum terdaftar.'); return; }
+    setIsSubmitting(true);
+    try {
+      const storeRef = doc(db, 'stores', currentStoreId);
+      const docSnap = await getDoc(storeRef);
+      if (!docSnap.exists()) {
+        triggerToast('❌ Toko tidak ditemukan. Silakan login ulang.');
+        localStorage.removeItem('appforce_store_id');
+        window.location.reload();
+        return;
+      }
+      await updateDoc(storeRef, { ...settingForm });
+      setStoreData((prev) => ({ ...prev, ...settingForm }));
+      triggerToast('✅ Profil Berhasil Disimpan!');
+    } catch (err) {
+      console.error('Save settings error:', err);
+      triggerToast('❌ Gagal menyimpan: ' + err.message);
+    } finally { setIsSubmitting(false); }
+  };
+
+  const toggleStoreStatus = async () => {
+    const newStatus = !settingForm.isStoreOpen;
+    setSettingForm({ ...settingForm, isStoreOpen: newStatus });
+    const currentStoreId = getCurrentStoreId();
+    if (currentStoreId) {
+      try {
+        await updateDoc(doc(db, 'stores', currentStoreId), { isStoreOpen: newStatus });
+        triggerToast(newStatus ? '🟢 Toko Buka!' : '🔴 Toko Tutup.');
+      } catch (err) {
+        console.error('Toggle status error:', err);
+        triggerToast('❌ Gagal mengubah status: ' + err.message);
+      }
+    }
+  };
+
+  // ========== NOTIFICATION FUNCTIONS ==========
+  const handleOpenNotifTab = () => {
+    setActiveTab('notif');
+    const now = Date.now();
+    setLastReadNotifTime(now);
+    localStorage.setItem('appforce_notif_time', now.toString());
+  };
+
+  const hasUnreadNotifs = () => {
+    const latest = Math.max(broadcasts[0]?.timestamp || 0, notifications[0]?.timestamp || 0);
+    return latest > lastReadNotifTime;
+  };
+
+  // ========== UI FILTER ==========
+  const filteredProducts = storeProducts.filter((i) => {
+    const matchCat = selectedCategory === 'Semua' ? true : selectedCategory === 'Promo' ? i.discount > 0 || i.customLabel : i.category === selectedCategory;
+    const matchSearch = i.name.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  const displayCatalogItems = filteredProducts.slice(0, visibleProducts);
+  const displayBroadcasts = broadcasts.slice(0, visibleBroadcasts);
+
+  const activeProductImages = selectedProduct ? [selectedProduct.image, selectedProduct.image2, selectedProduct.image3].filter(Boolean) : [];
+
+  // ========== RENDER ==========
+  return (
+    // ===== CONTAINER: tanpa border =====
+    <div className="min-h-screen bg-gray-100 flex items-center justify-center py-8">
+      <div className="w-full max-w-[400px] h-[800px] bg-gray-50 rounded-[40px] shadow-2xl relative overflow-hidden flex flex-col font-sans border-0">
+        
+        {/* TOAST */}
+        {toast.show && (
+          <div className="absolute top-20 left-1/2 -translate-x-1/2 z-[100] w-[85%] bg-gray-900 text-white text-[10px] font-bold py-3 px-4 rounded-xl text-center shadow-xl animate-in fade-in slide-in-from-top-4">
+            {toast.message}
+          </div>
+        )}
+
+        {/* HEADER */}
+        <div className={`sticky top-0 z-40 ${theme.bg} pt-12 pb-5 px-5 rounded-b-[32px] text-white shadow-md transition-colors duration-500`}>
+          {isAdmin && currentView === 'store' && (
+            <button onClick={() => setCurrentView('admin')} className="absolute top-12 right-5 bg-white/20 p-2 rounded-full hover:bg-white/30 backdrop-blur-sm transition shadow-sm z-50">
+              <Settings size={16} className="text-white" />
+            </button>
+          )}
+          {isAdmin && currentView === 'admin' && (
+            <>
+              <button onClick={() => setCurrentView('store')} className="absolute top-12 right-16 bg-white/20 p-2 rounded-full hover:bg-white/30 backdrop-blur-sm transition shadow-sm z-50">
+                <Home size={16} className="text-white" />
+              </button>
+              <button onClick={handleLogout} className="absolute top-12 right-5 bg-red-500/20 p-2 rounded-full hover:bg-red-500/30 backdrop-blur-sm transition shadow-sm z-50">
+                <Power size={16} className="text-white" />
+              </button>
+            </>
+          )}
+          {!isAdmin && currentView === 'store' && (
+            <button onClick={() => setShowAuthModal(true)} className="absolute top-12 right-5 bg-white/20 p-2 rounded-full hover:bg-white/30 backdrop-blur-sm transition shadow-sm z-50">
+              <KeyRound size={16} className="text-white" />
+            </button>
+          )}
+
+          <div className="flex items-center gap-3 relative">
+            <div onClick={() => setShowStoreProfile(true)} className="cursor-pointer relative group shrink-0 z-10">
+              <img src={storeData?.logoUrl || 'https://tokojago.my.id/logo/tokojago.webp'} alt="Logo" className="w-12 h-12 rounded-full border-2 border-white/50 object-cover bg-white" />
+              <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5">
+                <Info size={12} className={theme.text} />
+              </div>
+            </div>
+            <div className="flex-1 pr-8">
+              <div className="flex items-center gap-1.5 opacity-80 mb-0.5">
+                <MapIcon size={10} />{' '}
+                <p className="text-[10px] line-clamp-1">{toTitleCase(storeData?.location) || 'Indonesia'}</p>
+                <div className="flex items-center gap-0.5 ml-1 bg-white/20 px-1.5 py-0.5 rounded text-[8px] font-bold">
+                  <Star size={8} className={starData.color} /> {starData.title}
+                </div>
+              </div>
+              <h1 className="text-lg font-black tracking-tight leading-none line-clamp-1">
+                {toTitleCase(storeData?.shopName) || 'Toko Jago UMKM'}
+              </h1>
+            </div>
+          </div>
+
+          {currentView === 'store' && activeTab === 'home' && (
+            <div className="mt-4 relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Cari produk..." className="w-full bg-white text-gray-800 text-xs rounded-xl py-2.5 pl-9 pr-4 outline-none shadow-inner" />
+            </div>
+          )}
+
+          {!settingForm.isStoreOpen && currentView === 'store' && (
+            <div className="mt-3 bg-red-500/80 text-white text-[10px] font-bold py-1.5 px-3 rounded-full text-center flex items-center justify-center gap-1 backdrop-blur-sm border border-red-400">
+              <Power size={12} /> Toko Sedang Tutup Sementara
+            </div>
+          )}
+        </div>
+
+        {/* ========== KONTEN UTAMA ========== */}
+        <div className="flex-1 overflow-y-auto px-5 pt-4 pb-24 [&::-webkit-scrollbar]:hidden">
+          {currentView === 'store' ? (
+            <>
+              {activeTab === 'home' && (
+                <>
+                  <div className={`mb-4 ${theme.bgLight} border ${theme.borderLight} p-4 rounded-2xl`}>
+                    <h2 className={`font-black text-lg text-gray-900 leading-tight`}>
+                      Selamat Datang di <br />
+                      {toTitleCase(storeData?.shopName) || 'Toko Jago'}! 👋
+                    </h2>
+                    <p className={`text-xs ${theme.text} mt-1 font-medium`}>Pilih menu favoritmu dan nikmati promo hari ini.</p>
+                  </div>
+
+                  {vouchers.length > 0 && (
+                    <div className="bg-white p-3.5 rounded-2xl border mb-4 shadow-sm">
+                      <h3 className="text-xs font-black text-gray-900 mb-2 flex items-center gap-1.5">
+                        <Ticket size={14} className={theme.text} /> Voucher Promo Toko
+                      </h3>
+                      <div className="flex gap-2.5 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
+                        {vouchers.map((v) => {
+                          const now = new Date();
+                          const expiryDate = v.expiryDateTime ? new Date(v.expiryDateTime) : new Date(v.expiry);
+                          const isExpired = now > expiryDate;
+                          const isSoldOut = v.quota <= 0;
+                          const isAvailable = !isExpired && !isSoldOut;
+                          return (
+                            <div key={v.id} onClick={() => handleVoucherClick(v)} className={`cursor-pointer p-2.5 rounded-xl border border-dashed shrink-0 min-w-[120px] transition hover:shadow-md ${
+                              isAvailable ? `${theme.borderLight} ${theme.bgLight}` : 'border-gray-200 bg-gray-50 opacity-60'
+                            }`}>
+                              <p className={`text-[9px] font-bold ${isAvailable ? theme.text : 'text-gray-400'}`}>Diskon {v.discount}%</p>
+                              <p className={`text-sm font-black ${isAvailable ? 'text-gray-900' : 'text-gray-500'}`}>{v.code}</p>
+                              <p className="text-[8px] text-gray-400 mt-0.5">
+                                {isAvailable ? `Sisa: ${v.quota} | Berlaku sampai ${v.expiryDateTime ? new Date(v.expiryDateTime).toLocaleString('id-ID') : v.expiry}` : 'Tidak Tersedia'}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mb-4 sticky top-0 z-30 pt-1">
+                    <button onClick={() => setShowCatList(!showCatList)} className={`w-full flex items-center justify-between bg-white border border-gray-200 p-3.5 rounded-2xl shadow-sm font-bold text-xs text-gray-700 transition-colors`}>
+                      <span className="flex items-center gap-2"><LayoutGrid size={16} className={theme.text} /> Filter: <span className={theme.text}>{selectedCategory}</span></span>
+                      <ChevronDown size={16} className={`transition-transform duration-300 text-gray-400 ${showCatList ? 'rotate-180' : ''}`} />
+                    </button>
+                    {showCatList && (
+                      <div className="flex flex-wrap gap-2 pt-3 pb-2 bg-gray-50 animate-in fade-in slide-in-from-top-2 duration-300">
+                        <button onClick={() => { setSelectedCategory('Semua'); setShowCatList(false); }} className={`px-4 py-2 rounded-full text-[10px] font-black transition shrink-0 ${selectedCategory === 'Semua' ? `${theme.bg} text-white shadow-sm` : 'bg-white border text-gray-500 hover:bg-gray-100'}`}>Semua Produk</button>
+                        {activeCategories.map((cat) => (
+                          <button key={cat} onClick={() => { setSelectedCategory(cat); setShowCatList(false); }} className={`px-4 py-2 rounded-full text-[10px] font-black transition shrink-0 ${selectedCategory === cat ? `${theme.bg} text-white shadow-sm` : 'bg-white border text-gray-500 hover:bg-gray-100'}`}>{cat}</button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pb-6">
+                    {displayCatalogItems.map((item) => (
+                      <div key={item.id} className="bg-white rounded-2xl border border-gray-100 p-2.5 flex flex-col gap-2 shadow-sm hover:shadow-md transition group relative cursor-pointer" onClick={() => { setSelectedProduct(item); setShowProductModal(true); setOrderForm({ quantity: 1 }); setCurrentImgIndex(0); if (!isAdmin) incrementTraffic(); }}>
+                        {/* ✅ PERBAIKAN 1: Gambar dengan aspect-square (tidak gepeng) */}
+                        <div className="relative shrink-0 w-full aspect-square rounded-xl overflow-hidden bg-gray-100">
+                          <img src={item.image || 'https://via.placeholder.com/150'} alt={item.name} className="w-full h-full object-cover" />
+                          {item.discount > 0 && <span className="absolute top-2 right-2 bg-red-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded shadow-sm">{item.discount}% OFF</span>}
+                          {item.customLabel && <span className="absolute bottom-2 left-2 bg-yellow-400 text-yellow-900 text-[8px] font-black px-1.5 py-0.5 rounded shadow-sm">{item.customLabel}</span>}
+                          {item.stock <= 0 && <span className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-[10px] font-black">Stok Habis</span>}
+                        </div>
+                        <div className="flex-1 flex flex-col justify-between px-0.5">
+                          <div>
+                            <h3 className="font-bold text-gray-800 text-sm line-clamp-1 leading-tight">{item.name}</h3>
+                            <p className="text-[9px] text-gray-400 mt-1 line-clamp-2 leading-relaxed">{item.description}</p>
+                          </div>
+                          <div className="flex items-end justify-between mt-2">
+                            <div>
+                              {item.discount > 0 && <p className="text-[9px] text-red-500 font-bold line-through">{formatRupiah(item.price)}</p>}
+                              <p className={`font-black ${theme.text} text-sm`}>{formatRupiah(calculateFinalPrice(item.price, item.discount))}</p>
+                            </div>
+                            <button onClick={(e) => handleAddToCart(item, 1, e)} disabled={item.stock <= 0} className={`w-7 h-7 rounded-full ${theme.bgLight} ${theme.text} flex items-center justify-center shrink-0 ${theme.hoverBg} hover:text-white transition-colors z-10 shadow-sm disabled:opacity-30 disabled:cursor-not-allowed`}>
+                              <ShoppingCart size={12} className="font-bold" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    {displayCatalogItems.length === 0 && (
+                      <p className="col-span-2 text-center text-xs text-gray-400 py-10">Pencarian tidak ditemukan.</p>
+                    )}
+                    {filteredProducts.length > visibleProducts && (
+                      <div className="col-span-2 mt-2">
+                        <button
+                          onClick={() => setVisibleProducts(visibleProducts + productsPerPage)}
+                          className="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-black py-3 rounded-xl text-xs transition"
+                        >
+                          📦 Muat Lebih Banyak ({filteredProducts.length - visibleProducts} tersisa)
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'cart' && (
+                <div className="pb-4">
+                  <h2 className="text-lg font-black text-gray-900 mb-4 flex items-center gap-2"><ShoppingCart size={20} className={theme.text} /> Keranjang Belanja</h2>
+                  {cart.length === 0 ? (
+                    <div className="text-center py-12 text-gray-400 text-xs italic bg-white p-6 rounded-2xl border">Keranjang kosong. Yuk jajan dulu!</div>
+                  ) : (
+                    <>
+                      <div className="space-y-3 mb-5">
+                        {cart.map((item) => (
+                          <div key={item.id} className="bg-white p-3 rounded-2xl border border-gray-100 shadow-sm flex flex-col gap-3">
+                            <div className="flex gap-3 items-start">
+                              <img src={item.image || 'https://via.placeholder.com/150'} alt="" className="w-14 h-14 rounded-xl object-cover bg-gray-100" />
+                              <div className="flex-1">
+                                <h4 className="font-bold text-xs text-gray-800 line-clamp-1">{item.name}</h4>
+                                <p className={`font-black ${theme.text} text-sm mt-1`}>{formatRupiah(calculateFinalPrice(item.price, item.discount))}</p>
+                              </div>
+                              <button onClick={() => removeFromCart(item.id)} className="p-1.5 text-red-400 hover:bg-red-50 rounded-lg"><Trash2 size={14} /></button>
+                            </div>
+                            <div className="flex justify-between items-center border-t pt-2 mt-1">
+                              <p className="text-[10px] font-bold text-gray-500">Subtotal: {formatRupiah(calculateFinalPrice(item.price, item.discount) * item.quantity)}</p>
+                              <div className="flex items-center bg-gray-50 rounded-lg border">
+                                <button onClick={() => updateCartQty(item.id, -1)} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-black hover:bg-gray-200 transition-colors rounded-l-lg"><Minus size={14} /></button>
+                                <span className="px-1 font-black text-xs text-gray-800 w-8 text-center">{item.quantity}</span>
+                                <button onClick={() => updateCartQty(item.id, 1)} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-black hover:bg-gray-200 transition-colors rounded-r-lg"><Plus size={14} /></button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+                        <div className="flex justify-between items-center mb-4 border-b pb-3">
+                          <span className="text-xs font-bold text-gray-500">Total Pembayaran:</span>
+                          <span className={`text-xl font-black ${theme.text} font-mono`}>{formatRupiah(cart.reduce((t, i) => t + calculateFinalPrice(i.price, i.discount) * i.quantity, 0))}</span>
+                        </div>
+                        <h3 className="font-black text-xs text-gray-900 uppercase tracking-wider flex items-center gap-2 mb-3"><MapPin size={14} className={theme.text} /> Data Pengiriman</h3>
+                        <div className="space-y-3">
+                          <input type="text" required value={checkoutForm.nama} onChange={(e) => setCheckoutForm({ ...checkoutForm, nama: e.target.value })} placeholder="Nama Penerima *" className={`w-full border p-3 rounded-xl text-xs outline-none ${theme.focusRing} focus:ring-1`} />
+                          <input type="tel" required value={checkoutForm.whatsapp} onChange={(e) => setCheckoutForm({ ...checkoutForm, whatsapp: e.target.value })} placeholder="Nomor WhatsApp *" className={`w-full border p-3 rounded-xl text-xs outline-none ${theme.focusRing} focus:ring-1`} />
+                          <textarea required value={checkoutForm.address} onChange={(e) => setCheckoutForm({ ...checkoutForm, address: e.target.value })} placeholder="Alamat Lengkap..." className={`w-full bg-white border p-3 rounded-xl text-xs outline-none ${theme.focusRing} focus:ring-1 h-20`} />
+                          <input type="text" value={checkoutForm.notes} onChange={(e) => setCheckoutForm({ ...checkoutForm, notes: e.target.value })} placeholder="Catatan (Opsional)" className={`w-full border p-3 rounded-xl text-xs outline-none ${theme.focusRing} focus:ring-1`} />
+                          <button onClick={handleBuyerCartCheckout} className={`w-full ${theme.bg} hover:bg-black text-white font-black py-4 rounded-xl text-xs shadow-lg transition-colors`}>Kirim Pesanan (WA)</button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* ========== TAB NOTIF DENGAN BANNER CAROUSEL & BROADCAST ========== */}
+              {activeTab === 'notif' && (
+                <div className="space-y-4 pb-4">
+                  {banners.length === 0 ? (
+                    <div className="bg-white p-6 rounded-2xl border text-center">
+                      <p className="text-sm text-slate-400">Belum ada promo spesial saat ini.</p>
+                    </div>
+                  ) : (
+                    <BannerCarousel
+                      banners={banners}
+                      currentSlide={currentSlide}
+                      setCurrentSlide={setCurrentSlide}
+                      isPaused={isPaused}
+                      setIsPaused={setIsPaused}
+                    />
+                  )}
+
+                  <div className="mt-4">
+                    <h3 className="font-black text-sm text-gray-800 mb-3 flex items-center gap-2">
+                      <Megaphone size={16} className="text-blue-500" /> Pengumuman
+                    </h3>
+                    {broadcasts.length === 0 ? (
+                      <p className="text-xs text-gray-400 italic bg-white p-4 rounded-xl border text-center">
+                        Belum ada pengumuman.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {displayBroadcasts.map((b) => (
+                          <div key={b.id} className="bg-white p-4 rounded-xl border shadow-sm">
+                            <div className="flex justify-between items-start gap-2">
+                              <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
+                                {b.teks || b.pesan || 'Pesan tanpa teks'}
+                              </p>
+                              <span className="text-[9px] text-gray-400 shrink-0 mt-0.5">
+                                {b.tgl || ''} {b.jam || ''}
+                              </span>
+                            </div>
+                            {b.tautan && (
+                              <a
+                                href={b.tautan}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-blue-600 text-xs font-bold underline mt-1 inline-block"
+                              >
+                                🔗 Link: {b.tautan}
+                              </a>
+                            )}
+                          </div>
+                        ))}
+                        {broadcasts.length > visibleBroadcasts && (
+                          <button
+                            onClick={() => setVisibleBroadcasts(visibleBroadcasts + broadcastsPerPage)}
+                            className="w-full bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold py-2.5 rounded-xl text-xs transition border border-blue-200"
+                          >
+                            📨 Muat Lebih ({broadcasts.length - visibleBroadcasts} pesan tersembunyi)
+                          </button>
+                        )}
+                        {visibleBroadcasts > 5 && (
+                          <button
+                            onClick={() => setVisibleBroadcasts(5)}
+                            className="w-full text-gray-400 text-[10px] font-bold py-1 hover:text-gray-600 transition"
+                          >
+                            Sembunyikan
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-6 bg-gray-900 rounded-3xl p-5 text-center shadow-xl border border-gray-700">
+                    <Sparkles size={32} className="mx-auto text-amber-400 mb-2 animate-pulse" />
+                    <h3 className="text-white font-black text-sm mb-1">
+                      Mau punya toko <span className="text-amber-400">CIAMIK</span> seperti ini?
+                    </h3>
+                    <button
+                      onClick={() => window.open('https://tokojago.my.id/daftar/', '_blank')}
+                      className="mt-3 bg-white hover:bg-gray-100 text-gray-900 font-black py-2.5 px-6 rounded-xl text-xs transition shadow-md w-full"
+                    >
+                      Ambil Promonya Sekarang
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {isAdmin ? (
+                <>
+                  <div className="flex gap-2 overflow-x-auto px-4 py-2 border-b bg-white sticky top-0 z-30 [&::-webkit-scrollbar]:hidden">
+                    <button onClick={() => setAdminTab('products')} className={`px-4 py-2 rounded-xl text-xs font-black shrink-0 transition ${adminTab === 'products' ? 'bg-gray-900 text-white' : 'bg-white border text-gray-400'}`}>Produk</button>
+                    <button onClick={() => setAdminTab('vouchers')} className={`px-4 py-2 rounded-xl text-xs font-black shrink-0 transition ${adminTab === 'vouchers' ? 'bg-gray-900 text-white' : 'bg-white border text-gray-400'}`}>Voucher</button>
+                    <button onClick={() => setAdminTab('settings')} className={`px-4 py-2 rounded-xl text-xs font-black shrink-0 transition ${adminTab === 'settings' ? 'bg-gray-900 text-white' : 'bg-white border text-gray-400'}`}>Profil</button>
+                    <button onClick={() => setAdminTab('premium')} className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 shrink-0 transition ${adminTab === 'premium' ? 'bg-gray-900 text-white' : 'bg-white border text-gray-400'}`}><Lock size={12} className="text-amber-500" /> Premium</button>
+                  </div>
+
+                  <div className="p-4">
+                    {adminTab === 'products' && (
+                      <div className="space-y-4 pb-4 animate-in fade-in">
+                        <div className="bg-white p-4 rounded-2xl border shadow-sm">
+                          <div className="flex justify-between items-center mb-3">
+                            <h3 className="font-black text-sm text-gray-800 flex items-center gap-2"><Sparkles size={16} className="text-blue-500" /> Etalase Saya</h3>
+                            <button onClick={() => { setIsAddingProduct(!isAddingProduct); setEditingProductId(null); setNewProduct({ name: '', sku: '', price: '', discount: '', stock: '', category: 'Makanan', image: '', image2: '', image3: '', description: '', customLabel: '', weight: '', size: '', legalities: [], shopeeLink: '', tiktokLink: '' }); }} className={`px-3 py-1.5 rounded-lg text-[10px] font-bold text-white transition ${isAddingProduct ? 'bg-red-500' : 'bg-blue-600'}`}>{isAddingProduct ? 'Batal' : '+ Tambah'}</button>
+                          </div>
+
+                          {isAddingProduct && (
+                            <form onSubmit={handleSaveProduct} className="space-y-3 mt-4 border-t pt-4">
+                              <input type="text" required value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Nama Produk *" />
+                              <input type="text" value={newProduct.sku} onChange={(e) => setNewProduct({ ...newProduct, sku: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="SKU (Opsional)" />
+                              <div className="grid grid-cols-2 gap-2">
+                                <input type="number" required value={newProduct.price} onChange={handlePriceChange} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Harga *" />
+                                <input type="number" value={newProduct.discount} onChange={(e) => setNewProduct({ ...newProduct, discount: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Diskon %" />
+                              </div>
+                              <input type="number" required value={newProduct.stock} onChange={(e) => setNewProduct({ ...newProduct, stock: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Stok *" />
+                              <select value={newProduct.category} onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500">
+                                {CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                              </select>
+                              <textarea value={newProduct.description} onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500 h-20" placeholder="Deskripsi (5-50 kata)" />
+                              <input type="text" value={newProduct.customLabel} onChange={(e) => setNewProduct({ ...newProduct, customLabel: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Label Kustom (contoh: Best Seller)" />
+                              
+                              <div className="grid grid-cols-3 gap-2">
+                                <div className="relative">
+                                  <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 'product', 'image')} className="absolute inset-0 opacity-0 cursor-pointer" />
+                                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-2 text-center text-[10px] text-gray-500 hover:border-blue-500 transition">
+                                    {newProduct.image ? '✅ Gambar 1' : '📷 Gambar 1'}
+                                  </div>
+                                </div>
+                                <div className="relative">
+                                  <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 'product', 'image2')} className="absolute inset-0 opacity-0 cursor-pointer" />
+                                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-2 text-center text-[10px] text-gray-500 hover:border-blue-500 transition">
+                                    {newProduct.image2 ? '✅ Gambar 2' : '📷 Gambar 2'}
+                                  </div>
+                                </div>
+                                <div className="relative">
+                                  <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 'product', 'image3')} className="absolute inset-0 opacity-0 cursor-pointer" />
+                                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-2 text-center text-[10px] text-gray-500 hover:border-blue-500 transition">
+                                    {newProduct.image3 ? '✅ Gambar 3' : '📷 Gambar 3'}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex gap-2">
+                                <input type="text" value={newProduct.weight} onChange={(e) => setNewProduct({ ...newProduct, weight: e.target.value })} className="flex-1 border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Berat (gram)" />
+                                <input type="text" value={newProduct.size} onChange={(e) => setNewProduct({ ...newProduct, size: e.target.value })} className="flex-1 border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Ukuran" />
+                              </div>
+
+                              <div className="border rounded-lg p-3 bg-gray-50">
+                                <p className="text-[10px] font-bold text-gray-600 mb-2">Legalitas Produk</p>
+                                <div className="flex gap-2 mb-2">
+                                  <select value={newLegality.type} onChange={(e) => setNewLegality({ ...newLegality, type: e.target.value })} className="flex-1 border p-2 rounded-lg text-xs outline-none">
+                                    {LEGAL_TYPES.map(lt => <option key={lt} value={lt}>{lt}</option>)}
+                                  </select>
+                                  <input type="text" value={newLegality.number} onChange={(e) => setNewLegality({ ...newLegality, number: e.target.value })} className="flex-1 border p-2 rounded-lg text-xs outline-none" placeholder="Nomor" />
+                                  <button type="button" onClick={handleAddLegality} className="px-3 py-1.5 bg-blue-500 text-white rounded-lg text-xs font-bold">Tambah</button>
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {newProduct.legalities.map((leg, idx) => (
+                                    <span key={idx} className="bg-blue-100 text-blue-800 text-[9px] px-2 py-1 rounded-full flex items-center gap-1">
+                                      {leg.type}: {leg.number}
+                                      <button type="button" onClick={() => removeLegality(idx)} className="hover:text-red-600"><X size={12} /></button>
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <input type="url" value={newProduct.shopeeLink} onChange={(e) => setNewProduct({ ...newProduct, shopeeLink: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Link Shopee (Opsional)" />
+                              <input type="url" value={newProduct.tiktokLink} onChange={(e) => setNewProduct({ ...newProduct, tiktokLink: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Link TikTok Shop (Opsional)" />
+
+                              <button type="submit" disabled={isUploading} className="w-full bg-green-500 hover:bg-green-600 text-white font-black py-3 rounded-xl text-xs transition disabled:opacity-50">
+                                {isUploading ? '⏳ Uploading...' : editingProductId ? '📝 Update Produk' : '📦 Simpan Produk'}
+                              </button>
+                            </form>
+                          )}
+
+                          {!isAddingProduct && (
+                            <div className="mt-4 space-y-3">
+                              {storeProducts.length === 0 ? (
+                                <p className="text-center text-xs text-gray-400 py-6">Belum ada produk. Tambahkan sekarang!</p>
+                              ) : (
+                                storeProducts.map((item) => (
+                                  <div key={item.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border">
+                                    <img src={item.image || 'https://via.placeholder.com/60'} alt={item.name} className="w-12 h-12 object-cover rounded-lg bg-white" />
+                                    <div className="flex-1 min-w-0">
+                                      <p className="font-bold text-sm text-gray-800 truncate">{item.name}</p>
+                                      <p className="text-xs text-gray-500">Stok: {item.stock} | {formatRupiah(item.price)}</p>
+                                    </div>
+                                    <div className="flex gap-1.5 shrink-0">
+                                      <button onClick={() => handleEditClick(item)} className="px-3 py-1.5 text-xs font-bold bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition">Edit</button>
+                                      <button onClick={() => handleDeleteProduct(item.id)} className="px-3 py-1.5 text-xs font-bold bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition">Hapus</button>
+                                    </div>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {adminTab === 'vouchers' && (
+                      <div className="space-y-4 pb-4 animate-in fade-in">
+                        <div className="bg-white p-4 rounded-2xl border shadow-sm">
+                          <div className="flex justify-between items-center mb-3">
+                            <h3 className="font-black text-sm text-gray-800 flex items-center gap-2">
+                              <Ticket size={16} className="text-blue-500" /> 
+                              {editingVoucherId ? 'Edit Voucher' : 'Manajemen Voucher'}
+                            </h3>
+                            <button 
+                              onClick={() => { 
+                                setIsAddingVoucher(!isAddingVoucher); 
+                                setEditingVoucherId(null); 
+                                setNewVoucher({ code: '', discount: '', quota: '', expiry: '', expiryTime: '', actionType: 'wa', targetProductId: '' }); 
+                              }} 
+                              className={`px-3 py-1.5 rounded-lg text-[10px] font-bold text-white transition ${isAddingVoucher ? 'bg-red-500' : 'bg-blue-600'}`}
+                            >
+                              {isAddingVoucher ? 'Batal' : '+ Voucher'}
+                            </button>
+                          </div>
+
+                          {isAddingVoucher && (
+                            <form onSubmit={handleSaveVoucher} className="space-y-3 mt-4 border-t pt-4">
+                              <input type="text" required value={newVoucher.code} onChange={(e) => setNewVoucher({ ...newVoucher, code: e.target.value.toUpperCase() })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Kode Voucher * (contoh: PROMO10)" />
+                              <div className="grid grid-cols-2 gap-2">
+                                <input type="number" required value={newVoucher.discount} onChange={(e) => setNewVoucher({ ...newVoucher, discount: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Diskon % *" />
+                                <input type="number" required value={newVoucher.quota} onChange={(e) => setNewVoucher({ ...newVoucher, quota: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" placeholder="Kuota *" />
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                <input type="date" required value={newVoucher.expiry} onChange={(e) => setNewVoucher({ ...newVoucher, expiry: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" />
+                                <input type="time" required value={newVoucher.expiryTime} onChange={(e) => setNewVoucher({ ...newVoucher, expiryTime: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" />
+                              </div>
+                              <select value={newVoucher.actionType} onChange={(e) => setNewVoucher({ ...newVoucher, actionType: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500">
+                                <option value="wa">Klaim via WA</option>
+                                <option value="product">Diskon Produk Spesifik</option>
+                              </select>
+                              {newVoucher.actionType === 'product' && (
+                                <select value={newVoucher.targetProductId} onChange={(e) => setNewVoucher({ ...newVoucher, targetProductId: e.target.value })} className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500">
+                                  <option value="">Pilih Produk Target</option>
+                                  {storeProducts.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                </select>
+                              )}
+                              <button type="submit" className="w-full bg-green-500 hover:bg-green-600 text-white font-black py-3 rounded-xl text-xs transition">
+                                {editingVoucherId ? '📝 Update Voucher' : '🎟️ Buat Voucher'}
+                              </button>
+                            </form>
+                          )}
+
+                          {!isAddingVoucher && (
+                            <div className="mt-4 space-y-3">
+                              {vouchers.length === 0 ? (
+                                <p className="text-center text-xs text-gray-400 py-6">Belum ada voucher.</p>
+                              ) : (
+                                vouchers.map((v) => (
+                                  <div key={v.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl border">
+                                    <div>
+                                      <p className="font-bold text-sm text-gray-800">{v.code}</p>
+                                      <p className="text-xs text-gray-500">Diskon {v.discount}% | Kuota {v.quota} | Berlaku s.d {new Date(v.expiryDateTime || v.expiry).toLocaleDateString('id-ID')}</p>
+                                    </div>
+                                    <div className="flex gap-1.5 shrink-0">
+                                      <button onClick={() => handleEditVoucher(v)} className="px-3 py-1.5 text-xs font-bold bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition">Edit</button>
+                                      <button onClick={() => handleDeleteVoucher(v.id)} className="px-3 py-1.5 text-xs font-bold bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition">Hapus</button>
+                                    </div>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {adminTab === 'settings' && (
+                      <div className="space-y-4 pb-4 animate-in fade-in">
+                        <div className="bg-white p-4 rounded-2xl border shadow-sm">
+                          <h3 className="font-black text-sm text-gray-800 flex items-center gap-2 mb-4">
+                            <Settings size={16} className="text-blue-500" /> Profil Toko
+                          </h3>
+
+                          <form onSubmit={(e) => { e.preventDefault(); handleSaveSettings(); }} className="space-y-3">
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Nama Toko</label>
+                              <input
+                                type="text"
+                                value={settingForm.shopName}
+                                onChange={(e) => setSettingForm({ ...settingForm, shopName: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500"
+                                placeholder="Nama Toko"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Nomor WhatsApp (tanpa 0)</label>
+                              <input
+                                type="tel"
+                                value={settingForm.whatsapp}
+                                onChange={(e) => setSettingForm({ ...settingForm, whatsapp: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500"
+                                placeholder="628123456789"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Logo Toko</label>
+                              <div className="flex items-center gap-3">
+                                {settingForm.logoUrl && (
+                                  <img src={settingForm.logoUrl} alt="Logo" className="w-12 h-12 object-cover rounded-full border" />
+                                )}
+                                <div className="relative">
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) => handleImageUpload(e, 'logo')}
+                                    className="absolute inset-0 opacity-0 cursor-pointer"
+                                  />
+                                  <button type="button" className="bg-gray-200 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-300 transition">
+                                    {settingForm.logoUrl ? 'Ganti Logo' : 'Upload Logo'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-2">Warna Tema</label>
+                              <div className="flex gap-4 flex-wrap">
+                                {Object.keys(themes).map((colorKey) => {
+                                  const isActive = settingForm.themeColor === colorKey;
+                                  return (
+                                    <button
+                                      key={colorKey}
+                                      type="button"
+                                      onClick={() => setSettingForm({ ...settingForm, themeColor: colorKey })}
+                                      className={`w-10 h-10 rounded-full border-2 transition-all ${
+                                        isActive ? 'border-blue-600 scale-110 shadow-lg ring-2 ring-blue-300' : 'border-gray-300 hover:scale-105'
+                                      }`}
+                                      style={{ backgroundColor: THEME_HEX[colorKey] }}
+                                      title={colorKey.charAt(0).toUpperCase() + colorKey.slice(1)}
+                                    >
+                                      <span className="sr-only">{colorKey}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              <div className="flex gap-4 mt-1">
+                                {Object.keys(themes).map((colorKey) => (
+                                  <span key={colorKey} className="text-[9px] font-bold text-gray-500 uppercase" style={{ width: '2.5rem', textAlign: 'center' }}>
+                                    {colorKey}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Lokasi Usaha</label>
+                              <input
+                                type="text"
+                                value={settingForm.location}
+                                onChange={(e) => setSettingForm({ ...settingForm, location: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500"
+                                placeholder="Kota/Kabupaten"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">URL Google Maps</label>
+                              <input
+                                type="url"
+                                value={settingForm.mapsUrl}
+                                onChange={(e) => setSettingForm({ ...settingForm, mapsUrl: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500"
+                                placeholder="https://maps.google.com/..."
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Tipe Usaha</label>
+                              <select
+                                value={settingForm.bizType}
+                                onChange={(e) => setSettingForm({ ...settingForm, bizType: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500"
+                              >
+                                {BIZ_TYPES.map((type) => (
+                                  <option key={type} value={type}>{type}</option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">NIB (Nomor Induk Berusaha)</label>
+                              <input
+                                type="text"
+                                value={settingForm.nib}
+                                onChange={(e) => setSettingForm({ ...settingForm, nib: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500"
+                                placeholder="1234567890123"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">HKI (Hak Kekayaan Intelektual)</label>
+                              <input
+                                type="text"
+                                value={settingForm.haki}
+                                onChange={(e) => setSettingForm({ ...settingForm, haki: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500"
+                                placeholder="Merek / Paten"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Akun Sosial Media</label>
+                              <input
+                                type="url"
+                                value={settingForm.ig}
+                                onChange={(e) => setSettingForm({ ...settingForm, ig: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500 mb-2"
+                                placeholder="Instagram (URL)"
+                              />
+                              <input
+                                type="url"
+                                value={settingForm.fb}
+                                onChange={(e) => setSettingForm({ ...settingForm, fb: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500 mb-2"
+                                placeholder="Facebook (URL)"
+                              />
+                              <input
+                                type="url"
+                                value={settingForm.tiktok}
+                                onChange={(e) => setSettingForm({ ...settingForm, tiktok: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500 mb-2"
+                                placeholder="TikTok (URL)"
+                              />
+                              <input
+                                type="url"
+                                value={settingForm.youtube}
+                                onChange={(e) => setSettingForm({ ...settingForm, youtube: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500"
+                                placeholder="YouTube (URL)"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Nama Mitra (Binaan)</label>
+                              <input
+                                type="text"
+                                value={settingForm.mitraName}
+                                onChange={(e) => setSettingForm({ ...settingForm, mitraName: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500"
+                                placeholder="Nama Mitra"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Nama Manager / Penanggung Jawab</label>
+                              <input
+                                type="text"
+                                value={settingForm.managerName}
+                                onChange={(e) => setSettingForm({ ...settingForm, managerName: e.target.value })}
+                                className="w-full border p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500"
+                                placeholder="Nama Manager"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">QR Code Pembayaran</label>
+                              <div className="flex items-center gap-3">
+                                {settingForm.qrCodeUrl && (
+                                  <img src={settingForm.qrCodeUrl} alt="QR" className="w-16 h-16 object-contain border rounded-lg" />
+                                )}
+                                <div className="relative">
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) => handleImageUpload(e, 'qrcode')}
+                                    className="absolute inset-0 opacity-0 cursor-pointer"
+                                  />
+                                  <button type="button" className="bg-gray-200 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-300 transition">
+                                    {settingForm.qrCodeUrl ? 'Ganti QR' : 'Upload QR'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-3 pt-2">
+                              <label className="text-xs font-bold text-gray-700">Status Toko:</label>
+                              <button
+                                type="button"
+                                onClick={toggleStoreStatus}
+                                className={`px-4 py-2 rounded-lg text-xs font-bold text-white transition ${
+                                  settingForm.isStoreOpen ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600'
+                                }`}
+                              >
+                                {settingForm.isStoreOpen ? '🟢 Buka' : '🔴 Tutup'}
+                              </button>
+                            </div>
+
+                            <button
+                              type="submit"
+                              disabled={isSubmitting}
+                              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-3 rounded-xl text-xs transition disabled:opacity-50"
+                            >
+                              {isSubmitting ? '⏳ Menyimpan...' : '💾 Simpan Profil'}
+                            </button>
+                          </form>
+                        </div>
+                      </div>
+                    )}
+
+                    {adminTab === 'premium' && (
+                      <div className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm animate-in fade-in">
+                        <PremiumPanel activeFeatures={storeData?.activeFeatures || []} features={premiumFeatures} waOfficial={globalSettings.waOfficial} shopName={storeData?.shopName} />
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col items-center justify-center text-center pt-24 px-6">
+                  <Lock size={48} className="text-amber-500 bg-amber-50 p-4 rounded-full mb-5" />
+                  <h3 className="text-xl font-black text-gray-900 mb-2">Akses Terlarang</h3>
+                  <p className="text-xs text-gray-400">Silakan login melalui pintu rahasia.</p>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* ========== MODAL PRODUCT DETAIL ========== */}
+        {showProductModal && selectedProduct && !showDirectOrderForm && (
+          <div className="absolute inset-0 bg-black/60 z-[60] flex items-end justify-center backdrop-blur-sm transition-all" onClick={() => setShowProductModal(false)}>
+            <div className="bg-white w-full rounded-t-[32px] p-6 pb-10 relative animate-in slide-in-from-bottom duration-300 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <div className="absolute top-5 right-5 flex gap-2 z-10">
+                <button onClick={handleShareProduct} className="bg-white/80 backdrop-blur p-2.5 rounded-full text-gray-800 shadow-sm border"><Share2 size={16} /></button>
+                <button onClick={() => setShowProductModal(false)} className="bg-white/80 backdrop-blur p-2.5 rounded-full text-gray-800 shadow-sm border"><X size={16} /></button>
+              </div>
+              <div className="relative w-full h-64 mb-4 rounded-2xl overflow-hidden bg-gray-100 group border">
+                <img src={activeProductImages[currentImgIndex] || 'https://via.placeholder.com/400'} className="w-full h-full object-cover" alt="" />
+                {selectedProduct.discount > 0 && <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-black px-2.5 py-1 rounded shadow-lg animate-pulse">{selectedProduct.discount}% OFF</span>}
+                {selectedProduct.stock <= 0 && <span className="absolute inset-0 bg-black/70 flex items-center justify-center text-white text-sm font-black">Stok Habis</span>}
+                {activeProductImages.length > 1 && (
+                  <>
+                    <button onClick={(e) => { e.stopPropagation(); setCurrentImgIndex((prev) => prev === 0 ? activeProductImages.length - 1 : prev - 1); }} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/70 p-1.5 rounded-full shadow"><ChevronLeftIcon size={18} /></button>
+                    <button onClick={(e) => { e.stopPropagation(); setCurrentImgIndex((prev) => prev === activeProductImages.length - 1 ? 0 : prev + 1); }} className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/70 p-1.5 rounded-full shadow"><ChevronRight size={18} /></button>
+                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">{activeProductImages.map((_, idx) => <span key={idx} className={`w-1.5 h-1.5 rounded-full ${idx === currentImgIndex ? 'bg-white' : 'bg-white/50'}`}></span>)}</div>
+                  </>
+                )}
+              </div>
+              <h2 className="text-xl font-black text-gray-900 mb-2 leading-tight">{selectedProduct.name}</h2>
+              <div className="flex flex-wrap gap-2 mb-3">
+                <span className={`text-[9px] font-bold px-2 py-1 rounded border ${theme.borderLight} ${theme.bgLight} text-gray-800`}>{selectedProduct.category}</span>
+                {selectedProduct.weight && <span className="text-[9px] font-bold px-2 py-1 rounded border border-gray-200 bg-gray-50 text-gray-600">{selectedProduct.weight}</span>}
+                {selectedProduct.sku && <span className="text-[9px] font-black px-2 py-1 rounded border border-gray-200 bg-gray-100 text-gray-800">SKU: {selectedProduct.sku}</span>}
+              </div>
+              {selectedProduct.legalities && selectedProduct.legalities.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-4">{selectedProduct.legalities.map((leg, idx) => <div key={idx} className="flex items-center gap-1 bg-green-50 border border-green-200 text-green-800 px-2 py-1 rounded shadow-sm"><ShieldCheck size={10} /> <span className="text-[9px] font-black">{leg.type}:</span> <span className="text-[9px] font-mono">{leg.number}</span></div>)}</div>
+              )}
+              <p className="text-xs text-gray-600 mt-1 mb-6 leading-relaxed bg-gray-50 p-3 rounded-xl border border-gray-100">{selectedProduct.description}</p>
+              <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-2xl border-2 shadow-sm border-gray-100">
+                <div>
+                  {selectedProduct.discount > 0 && <span className="text-[11px] text-red-500 font-bold line-through block mb-0.5">{formatRupiah(selectedProduct.price)}</span>}
+                  <span className={`text-2xl font-black ${theme.text} block font-mono tracking-tight`}>{formatRupiah(calculateFinalPrice(selectedProduct.price, selectedProduct.discount))}</span>
+                </div>
+                <div className="flex items-center bg-gray-50 rounded-lg border">
+                  <button onClick={() => setOrderForm({ ...orderForm, quantity: Math.max(1, orderForm.quantity - 1) })} className="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-black hover:bg-gray-200 transition-colors rounded-l-lg" disabled={selectedProduct.stock <= 0}><Minus size={14} /></button>
+                  <span className="font-black text-sm text-gray-800 w-8 text-center">{orderForm.quantity}</span>
+                  <button onClick={() => setOrderForm({ ...orderForm, quantity: orderForm.quantity + 1 })} className="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-black hover:bg-gray-200 transition-colors rounded-r-lg" disabled={selectedProduct.stock <= 0}><Plus size={14} /></button>
+                </div>
+              </div>
+              <div className="flex gap-2 mb-3">
+                <button onClick={() => { handleAddToCart(selectedProduct, orderForm.quantity); setShowProductModal(false); }} disabled={selectedProduct.stock <= 0} className={`flex-1 bg-white border-2 ${theme.border} ${theme.text} font-black rounded-xl text-xs py-3 transition-colors flex items-center justify-center gap-2 ${theme.hoverBg} hover:text-white disabled:opacity-30 disabled:cursor-not-allowed`}><ShoppingCart size={16} /> Add Cart</button>
+                <button onClick={() => setShowDirectOrderForm(true)} disabled={selectedProduct.stock <= 0} className={`flex-1 ${theme.bg} text-white font-black rounded-xl text-xs py-3 shadow-lg flex items-center justify-center gap-1.5 hover:bg-black transition-colors disabled:opacity-30 disabled:cursor-not-allowed`}>Beli</button>
+              </div>
+              {(selectedProduct.shopeeLink || selectedProduct.tiktokLink) && (
+                <div className="border-t pt-4 mt-2">
+                  <p className="text-[10px] font-bold text-gray-400 mb-2 text-center">Atau beli melalui marketplace:</p>
+                  <div className="flex gap-2">
+                    {selectedProduct.shopeeLink && <a href={selectedProduct.shopeeLink} target="_blank" rel="noreferrer" className="flex-1 bg-orange-100 hover:bg-orange-200 text-orange-600 border border-orange-200 font-black rounded-xl text-xs py-2.5 flex items-center justify-center gap-1.5 transition">Shopee <ExternalLink size={12} /></a>}
+                    {selectedProduct.tiktokLink && <a href={selectedProduct.tiktokLink} target="_blank" rel="noreferrer" className="flex-1 bg-gray-900 hover:bg-black text-white font-black rounded-xl text-xs py-2.5 flex items-center justify-center gap-1.5 transition shadow">TikTok Shop <ExternalLink size={12} /></a>}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ========== MODAL DIRECT ORDER ========== */}
+        {showDirectOrderForm && selectedProduct && (
+          <div className="absolute inset-0 bg-black/70 z-[70] flex items-center justify-center p-4 backdrop-blur-sm transition-all" onClick={() => setShowDirectOrderForm(false)}>
+            <div className="bg-white w-full max-w-sm rounded-3xl p-6 relative animate-in zoom-in duration-300 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <button onClick={() => setShowDirectOrderForm(false)} className="absolute -top-3 -right-3 bg-red-500 text-white p-2 rounded-full shadow-lg transition hover:bg-red-600"><X size={18} /></button>
+              <h1 className="text-xl font-black text-gray-900 mb-1 flex items-center gap-2"><ShoppingCart size={20} className={theme.text} /> Order Produk</h1>
+              <p className="text-xs text-gray-400 mb-5 border-b pb-4">Pesanan dikirim via WA ke <b>{toTitleCase(storeData?.shopName)}</b>.</p>
+              <div className="bg-gray-50 p-3 rounded-xl mb-4 border flex gap-3 items-center">
+                <img src={selectedProduct.image || 'https://via.placeholder.com/100'} className="w-12 h-12 rounded-lg object-cover bg-white border" alt="" />
+                <div className="flex-1">
+                  <h4 className="font-bold text-xs text-gray-800 line-clamp-1">{selectedProduct.name}</h4>
+                  <p className={`font-black ${theme.text} text-xs mt-0.5`}>{formatRupiah(calculateFinalPrice(selectedProduct.price, selectedProduct.discount))}</p>
+                </div>
+                <div className="flex items-center bg-white rounded-lg border shadow-sm">
+                  <button type="button" onClick={() => setOrderForm({ ...orderForm, quantity: Math.max(1, orderForm.quantity - 1) })} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-black hover:bg-gray-100 rounded-l-lg" disabled={selectedProduct.stock <= 0}><Minus size={12} /></button>
+                  <span className="font-black text-xs text-gray-800 w-6 text-center">{orderForm.quantity}</span>
+                  <button type="button" onClick={() => setOrderForm({ ...orderForm, quantity: orderForm.quantity + 1 })} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-black hover:bg-gray-100 rounded-r-lg" disabled={selectedProduct.stock <= 0}><Plus size={12} /></button>
+                </div>
+              </div>
+              <form onSubmit={handleDirectOrderSubmit} className="space-y-3 text-xs">
+                <input type="text" required value={directOrderData.nama} onChange={(e) => setDirectOrderData({ ...directOrderData, nama: e.target.value })} className={`w-full border p-3 rounded-xl outline-none ${theme.focusRing} focus:ring-1`} placeholder="Nama Anda *" />
+                <input type="tel" required value={directOrderData.whatsapp} onChange={(e) => setDirectOrderData({ ...directOrderData, whatsapp: e.target.value })} className={`w-full border p-3 rounded-xl outline-none ${theme.focusRing} focus:ring-1`} placeholder="Nomor WA Aktif *" />
+                <textarea required value={directOrderData.alamat} onChange={(e) => setDirectOrderData({ ...directOrderData, alamat: e.target.value })} className={`w-full border p-3 rounded-xl outline-none ${theme.focusRing} focus:ring-1 h-16`} placeholder="Alamat Pengiriman *" />
+                <input type="text" value={directOrderData.catatan} onChange={(e) => setDirectOrderData({ ...directOrderData, catatan: e.target.value })} className={`w-full border p-3 rounded-xl outline-none ${theme.focusRing} focus:ring-1`} placeholder="Catatan Opsional" />
+                <div className={`${theme.bgLight} p-3 rounded-xl text-gray-800 text-[11px] border ${theme.borderLight} flex justify-between items-center mt-2 font-bold`}>
+                  <span>Total Tagihan:</span>
+                  <span className="text-sm font-black">{formatRupiah(calculateFinalPrice(selectedProduct.price, selectedProduct.discount) * orderForm.quantity)}</span>
+                </div>
+                <button type="submit" className={`w-full ${theme.bg} hover:bg-black text-white font-black py-4 rounded-xl shadow-lg transition mt-3`}>Kirim Pesanan</button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ========== MODAL PROFIL TOKO ========== */}
+        {showStoreProfile && (
+          <div className="absolute inset-0 bg-black/70 z-[80] flex items-center justify-center p-4 backdrop-blur-sm transition-all" onClick={() => setShowStoreProfile(false)}>
+            <div className="bg-white w-full max-w-sm rounded-3xl p-6 relative animate-in zoom-in duration-300 shadow-2xl overflow-y-auto max-h-[90vh] [&::-webkit-scrollbar]:hidden" onClick={(e) => e.stopPropagation()}>
+              <button onClick={() => setShowStoreProfile(false)} className="absolute top-4 right-4 bg-gray-100 p-2 rounded-full text-gray-500 hover:bg-gray-200 transition z-10"><X size={16} /></button>
+              <div className="text-center mb-5">
+                <div className="relative inline-block mx-auto mb-3">
+                  <img src={storeData?.logoUrl || 'https://tokojago.my.id/logo/tokojago.webp'} className="w-12 h-12 rounded-full border-4 border-white shadow-md object-cover bg-white" alt="Logo" />
+                  <div className={`absolute bottom-0 right-0 ${theme.bg} text-white p-1.5 rounded-full shadow-md`}><ShieldCheck size={14} /></div>
+                </div>
+                <h2 className="text-2xl font-black text-gray-900 leading-tight">{toTitleCase(storeData?.shopName)}</h2>
+                <div className="flex items-center justify-center gap-1.5 mt-1.5">
+                  <div className="flex gap-0.5">{[...Array(5)].map((_, i) => <Star key={i} size={14} className={i < starData.stars ? starData.color : 'text-gray-200'} fill={i < starData.stars ? 'currentColor' : 'none'} />)}</div>
+                  <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{storeData?.bizType || 'Perorangan / UMKM'}</span>
+                </div>
+              </div>
+              <div className="space-y-3">
+                <div className="bg-gray-50 p-3.5 rounded-2xl border border-gray-100 flex items-start gap-3">
+                  <div className="bg-white p-2 rounded-xl shadow-sm border border-gray-100"><MapPin size={16} className={theme.text} /></div>
+                  <div className="flex-1"><p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Lokasi Usaha</p><p className="text-xs font-black text-gray-800 leading-tight">{toTitleCase(storeData?.location) || 'Belum diatur'}</p></div>
+                  {storeData?.mapsUrl && <a href={storeData.mapsUrl} target="_blank" rel="noreferrer" className="text-gray-400 hover:text-blue-500 p-1"><ExternalLink size={14} /></a>}
+                </div>
+                <div className="bg-gray-50 p-3.5 rounded-2xl border border-gray-100 flex items-start gap-3">
+                  <div className="bg-white p-2 rounded-xl shadow-sm border border-gray-100"><User size={16} className="text-gray-600" /></div>
+                  <div className="flex-1">
+                    {storeData?.nib && <p className="text-[11px] font-black text-gray-800">NIB: <span className="font-mono font-medium text-gray-600">{storeData.nib}</span></p>}
+                    {storeData?.haki && <p className="text-[11px] font-black text-gray-800">HKI: <span className="font-mono font-medium text-gray-600">{storeData.haki}</span></p>}
+                    {storeData?.mitraName && <p className="text-[11px] font-black text-blue-700 mt-1">Binaan: {storeData.mitraName}</p>}
+                    {!storeData?.nib && !storeData?.haki && !storeData?.mitraName && <p className="text-xs text-gray-400">Legalitas belum diatur.</p>}
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-3.5 rounded-2xl border border-gray-100">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Penanggung Jawab</p>
+                  <p className="text-xs font-black text-gray-800">{storeData?.managerName || 'Admin Toko'} - Manager</p>
+                  <p className="text-xs font-medium text-gray-600 font-mono mt-0.5">Mobile: +{storeData?.whatsapp || '-'}</p>
+                </div>
+              </div>
+              <div className="flex justify-center gap-3 mt-5 mb-4">
+                {storeData?.fb && <a href={storeData.fb} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[11px] font-bold text-gray-600 hover:text-blue-600 transition"><div className="w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center text-xs font-serif">f</div> Facebook</a>}
+                {storeData?.ig && <a href={storeData.ig} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[11px] font-bold text-gray-600 hover:text-pink-600 transition"><div className="w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center text-xs font-serif">ig</div> Instagram</a>}
+              </div>
+              <div className="mt-2">
+                {storeData?.whatsapp && <a href={`https://wa.me/${storeData.whatsapp}`} target="_blank" rel="noreferrer" className="w-full bg-green-500 hover:bg-green-600 text-white font-black py-3.5 rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-2"><Phone size={16} /> Pesan / Hubungi Admin</a>}
+              </div>
+              {storeData?.qrCodeUrl && (
+                <div className="mt-5 border-t border-gray-100 pt-4 flex flex-col items-center pb-2">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">QR Code Pembayaran</p>
+                  <div className="p-2 bg-white border rounded-xl shadow-sm cursor-pointer hover:border-blue-400 transition group relative" onClick={() => setShowQrModal(true)}>
+                    <img src={storeData.qrCodeUrl} alt="QR Code" className="w-20 h-20 object-cover" />
+                    <div className="absolute inset-0 bg-white/80 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition rounded-xl">
+                      <Search size={16} className="text-blue-600" />
+                      <span className="text-[8px] font-black text-blue-600 mt-1">Perbesar</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ========== MODAL QR CODE ENLARGE ========== */}
+        {showQrModal && storeData?.qrCodeUrl && (
+          <div className="absolute inset-0 bg-black/90 z-[100] flex items-center justify-center p-6 backdrop-blur-sm transition-all animate-in fade-in" onClick={() => setShowQrModal(false)}>
+            <div className="relative animate-in zoom-in duration-300" onClick={(e) => e.stopPropagation()}>
+              <button onClick={() => setShowQrModal(false)} className="absolute -top-12 right-0 text-white hover:text-gray-300"><X size={24} /></button>
+              <div className="bg-white p-4 rounded-3xl shadow-2xl text-center border-4 border-white">
+                <img src={storeData.qrCodeUrl} alt="QR Code Besar" className="w-64 h-64 object-contain rounded-2xl" />
+                <div className="mt-4 pt-3 border-t border-gray-100"><p className="text-sm font-black text-gray-900">Scan Bayar Disini</p><p className="text-[10px] font-bold text-gray-500 mt-1">{toTitleCase(storeData?.shopName)}</p></div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========== MODAL AUTH (LOGIN ONLY) ========== */}
+        {showAuthModal && (
+          <div className="absolute inset-0 bg-black/70 z-[90] flex items-center justify-center p-4 backdrop-blur-sm transition-all" onClick={() => setShowAuthModal(false)}>
+            <div className="bg-white w-[400px] max-w-full rounded-3xl p-6 relative animate-in zoom-in duration-300 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <button onClick={() => setShowAuthModal(false)} className="absolute -top-3 -right-3 bg-red-500 text-white p-2 rounded-full shadow-lg hover:bg-red-600 transition"><X size={18} /></button>
+              <div className="w-full">
+                <div className="text-center mb-6">
+                  <h2 className="text-2xl font-black text-gray-900">Masuk ke Dashboard Toko</h2>
+                  <p className="text-xs text-gray-400 mt-1">Masukkan Nomor WhatsApp & Kode Akses (4 digit) dari Admin Jago</p>
+                </div>
+                <form onSubmit={handleAdminLogin} className="mt-4 space-y-4">
+                  <input type="tel" required value={loginWA} onChange={(e) => setLoginWA(e.target.value)} className="w-full border-2 p-4 rounded-xl text-sm bg-white focus:border-blue-500 outline-none" placeholder="Nomor WhatsApp (contoh: 628123456789)" />
+                  <input 
+                    type="password" 
+                    required 
+                    maxLength="4"
+                    value={loginKodeAkses} 
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, '');
+                      setLoginKodeAkses(value);
+                    }} 
+                    className="w-full border-2 p-4 rounded-xl text-sm bg-white focus:border-blue-500 outline-none" 
+                    placeholder="Kode Akses (4 digit)" 
+                  />
+                  <button type="submit" disabled={isSubmitting} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-xl shadow-lg transition-colors disabled:opacity-50">
+                    {isSubmitting ? 'Memeriksa...' : 'Login'}
+                  </button>
+                </form>
+                <div className="mt-4 text-center">
+                  <p className="text-xs text-gray-400">Belum punya akses? <a href={`https://wa.me/${globalSettings.waOfficial}`} target="_blank" rel="noreferrer" className="text-blue-600 font-bold">Hubungi Admin Jago</a></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========== BOTTOM NAV ========== */}
+        {currentView === 'store' && (
+          <div className="absolute bottom-0 w-full bg-white border-t border-gray-100 px-8 py-3.5 flex justify-between items-center z-50 rounded-t-[30px] shadow-[0_-5px_15px_rgba(0,0,0,0.03)]">
+            {/* ✅ PERBAIKAN 2: Ikon lebih besar, teks lebih besar */}
+            <button onClick={() => setActiveTab('home')} className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'home' ? theme.text : 'text-gray-400'}`}>
+              <Home size={24} /><span className="text-[10px] font-bold">Etalase</span>
+            </button>
+            <button onClick={() => setActiveTab('cart')} className={`relative flex flex-col items-center gap-1 transition-colors ${activeTab === 'cart' ? theme.text : 'text-gray-400'}`}>
+              <ShoppingCart size={24} />
+              {cart.length > 0 && <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">{cart.length}</span>}
+              <span className="text-[10px] font-bold">Keranjang</span>
+            </button>
+            <button onClick={handleOpenNotifTab} className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'notif' ? theme.text : 'text-gray-400'}`}>
+              <div className="relative">
+                <Bell size={24} />
+                {hasUnreadNotifs() && activeTab !== 'notif' && <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 border-2 border-white rounded-full animate-pulse"></span>}
+              </div>
+              <span className="text-[10px] font-bold">Info</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
